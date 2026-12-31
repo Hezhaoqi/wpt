@@ -1,0 +1,43 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Shadow tree box sizes in rem update when a media query changes the root font size</title>
+<link rel="help" href="https://drafts.csswg.org/css-values-4/#rem">
+<link rel="help" href="https://drafts.csswg.org/mediaqueries-5/#width">
+<script src="/resources/testharness.js"></script>
+<script src="/resources/testharnessreport.js"></script>
+<body>
+<script>
+promise_test(async t => {
+  const frame = document.createElement("iframe");
+  t.add_cleanup(() => frame.remove());
+  frame.width = 320;
+  frame.height = 128;
+  const loaded = new Promise(resolve => frame.onload = resolve);
+  frame.srcdoc = `<!doctype html>
+    <style>
+      html { font-size: 16px; }
+      @media (min-width: 400px) { html { font-size: 24px; } }
+      @media (max-width: 250px) { html { font-size: 12px; } }
+    </style>
+    <div></div>`;
+  document.body.appendChild(frame);
+  await loaded;
+
+  const host = frame.contentDocument.querySelector("div");
+  const shadow = host.attachShadow({mode: "open"});
+  shadow.innerHTML = `<style>
+    div { font-size: 10px; width: 4rem; height: 2rem; }
+  </style><div></div>`;
+  const box = shadow.querySelector("div");
+
+  for (const [width, rem] of [[320, 16], [500, 24], [200, 12], [320, 16]]) {
+    frame.width = width;
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const view = frame.contentWindow;
+    assert_equals(view.getComputedStyle(host).fontSize, rem + "px", "Inherited size at " + width);
+    assert_equals(view.getComputedStyle(box).fontSize, "10px", "Fixed size at " + width);
+    const rect = box.getBoundingClientRect();
+    assert_array_equals([rect.width, rect.height], [4 * rem, 2 * rem], "Box at " + width);
+  }
+}, "A shadow descendant with a fixed font size still uses the document root for rem lengths");
+</script>
