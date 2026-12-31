@@ -1,0 +1,27 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Shadow DOM stylesheet rem units respond to changes in the document root font size</title>
+<link rel="help" href="https://drafts.csswg.org/css-values-4/#rem">
+<script src="/resources/testharness.js"></script>
+<script src="/resources/testharnessreport.js"></script>
+<div id="host" style="font-size: initial"></div>
+<script>
+test(t => {
+  const root = document.documentElement;
+  t.add_cleanup(() => {
+    root.style.removeProperty("font-size");
+  });
+  const shadow = document.getElementById("host").attachShadow({ mode: "open" });
+  shadow.innerHTML = "<style>span { font-size: 1rem; }</style><span>Text</span>";
+  const text = shadow.querySelector("span");
+
+  root.style.fontSize = "16px";
+  assert_equals(getComputedStyle(text).fontSize, "16px", "Initial font size");
+
+  root.style.fontSize = "24px";
+  assert_equals(getComputedStyle(text).fontSize, "24px", "After increasing the root font size");
+
+  root.style.fontSize = "12px";
+  assert_equals(getComputedStyle(text).fontSize, "12px", "After decreasing the root font size");
+}, "A rem value in a shadow tree tracks the root even when the host font size stays fixed");
+</script>
